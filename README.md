@@ -1,0 +1,2 @@
+# subsit
+Subscription tracker app
