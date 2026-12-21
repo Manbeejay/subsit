@@ -53,6 +53,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 .panel label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{text-align:center;color:var(--mute);padding:30px 0}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px}.chk input{width:22px;min-height:22px;height:22px}.hint{font-size:12px;color:var(--mute);margin-top:6px}#astat{font-size:13px;color:var(--brand);margin-top:10px;min-height:18px}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SubSit">
@@ -65,7 +66,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 <div class="wrap">
   <header>
     <h1>Sub<span>Sit</span></h1>
-    <button class="icon" id="theme" aria-label="Toggle dark mode">🌙</button>
+    <div style="display:flex;gap:8px"><button class="icon" id="bell" aria-label="Alerts">🔔</button><button class="icon" id="theme" aria-label="Toggle dark mode">🌙</button></div>
   </header>
   <div class="totals">
     <div class="box"><small>Monthly spend</small><b id="tm">₦0</b></div>
@@ -109,6 +110,21 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
   </div>
 </div>
 
+<div class="sheet" id="asheet">
+  <div class="panel">
+    <h2>Alerts</h2>
+    <div class="hint" style="margin:0 0 4px">Get an email and a WhatsApp message the day before a payment is due. Follow the setup steps to get the script link.</div>
+    <label>Script link</label><input id="aurl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>Secret word (same as in the script)</label><input id="asecret" type="password" autocomplete="off">
+    <label>Email address</label><input id="aemail" type="email" placeholder="you@example.com">
+    <label>WhatsApp number</label><input id="awa" inputmode="tel" placeholder="08012345678 or 2348012345678">
+    <label>CallMeBot API key</label><input id="akey" autocomplete="off">
+    <div class="chk"><input type="checkbox" id="aon" checked><span>Alerts on</span></div>
+    <div id="astat"></div>
+    <div class="acts" style="margin-top:10px"><button id="aclose">Close</button><button id="atest">Send test</button><button class="roll" id="asave">Save</button></div>
+  </div>
+</div>
+
 <script>
 (function(){
 var KEY="subsit.v1",TKEY="subsit.theme";
@@ -135,7 +151,8 @@ function rollover(){
   });
   if(changed)save();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}}
+var pt;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}clearTimeout(pt);pt=setTimeout(function(){push()},800)}
 function load(){
   var raw=null;
   try{raw=localStorage.getItem(KEY)}catch(e){}
@@ -234,8 +251,29 @@ $("theme").onclick=function(){
   try{localStorage.setItem(TKEY,n)}catch(e){}
   paintTheme();
 };
+var AKEY="subsit.alerts",al={url:"",secret:"",email:"",wa:"",key:"",on:true};
+try{var ar=localStorage.getItem(AKEY);if(ar)al=Object.assign(al,JSON.parse(ar))}catch(e){}
+function waNum(v){var d=(v||"").replace(/\D/g,"");if(d.length===11&&d.charAt(0)==="0")d="234"+d.slice(1);return d}
+function push(action){
+  if(!al.url)return;
+  var body={secret:al.secret,action:action||"sync",enabled:al.on,email:(al.email||"").trim(),whatsapp:waNum(al.wa),apikey:(al.key||"").trim(),
+    subs:subs.map(function(s){return{name:s.name,price:s.price,cycle:s.cycle,next:s.next,day:s.day}})};
+  try{fetch(al.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).catch(function(){})}catch(e){}
+}
+function readA(){
+  al={url:$("aurl").value.trim(),secret:$("asecret").value,email:$("aemail").value,wa:$("awa").value,key:$("akey").value,on:$("aon").checked};
+  try{localStorage.setItem(AKEY,JSON.stringify(al))}catch(e){}
+}
+$("bell").onclick=function(){
+  $("aurl").value=al.url;$("asecret").value=al.secret;$("aemail").value=al.email;$("awa").value=al.wa;$("akey").value=al.key;$("aon").checked=al.on;
+  $("astat").textContent="";$("asheet").classList.add("open");
+};
+$("aclose").onclick=function(){$("asheet").classList.remove("open")};
+$("asheet").onclick=function(e){if(e.target===$("asheet"))$("asheet").classList.remove("open")};
+$("asave").onclick=function(){readA();push();$("astat").textContent=al.url?"Saved and synced.":"Saved. Add the script link to turn alerts on."};
+$("atest").onclick=function(){readA();if(!al.url){$("astat").textContent="Add the script link first.";return}push("test");$("astat").textContent="Test sent. Check your email and WhatsApp in a minute."};
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
-load();rollover();paintTheme();render();
+load();rollover();paintTheme();render();push();
 document.addEventListener("visibilitychange",function(){if(!document.hidden){rollover();render()}});
 })();
 </script>

@@ -16,4 +16,4 @@ SubSit on GitHub Pages
 Notes
 - Data saves in the browser on each phone. It does not sync between devices.
 - To update the app later, replace index.html in the repo. If the old version
-  keeps showing, change "subsit-v1" to "subsit-v2" in sw.js.
+  keeps showing, bump the number in CACHE (for example subsit-v3) in sw.js.
