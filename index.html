@@ -113,12 +113,14 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 <div class="sheet" id="asheet">
   <div class="panel">
     <h2>Alerts</h2>
-    <div class="hint" style="margin:0 0 4px">Get an email and a WhatsApp message the day before a payment is due. Follow the setup steps to get the script link.</div>
+    <div class="hint" style="margin:0 0 4px">Get an email, WhatsApp or Telegram message the day before a payment is due. Fill in only the channels you use.</div>
     <label>Script link</label><input id="aurl" placeholder="https://script.google.com/macros/s/.../exec">
     <label>Secret word (same as in the script)</label><input id="asecret" type="password" autocomplete="off">
     <label>Email address</label><input id="aemail" type="email" placeholder="you@example.com">
     <label>WhatsApp number</label><input id="awa" inputmode="tel" placeholder="08012345678 or 2348012345678">
-    <label>CallMeBot API key</label><input id="akey" autocomplete="off">
+    <label>CallMeBot API key (WhatsApp, optional)</label><input id="akey" autocomplete="off">
+    <label>Telegram bot token</label><input id="atg" autocomplete="off" placeholder="123456:ABC...">
+    <label>Telegram chat ID</label><input id="atc" inputmode="numeric" placeholder="e.g. 123456789">
     <div class="chk"><input type="checkbox" id="aon" checked><span>Alerts on</span></div>
     <div id="astat"></div>
     <div class="acts" style="margin-top:10px"><button id="aclose">Close</button><button id="atest">Send test</button><button class="roll" id="asave">Save</button></div>
@@ -251,27 +253,27 @@ $("theme").onclick=function(){
   try{localStorage.setItem(TKEY,n)}catch(e){}
   paintTheme();
 };
-var AKEY="subsit.alerts",al={url:"",secret:"",email:"",wa:"",key:"",on:true};
+var AKEY="subsit.alerts",al={url:"",secret:"",email:"",wa:"",key:"",tg:"",tc:"",on:true};
 try{var ar=localStorage.getItem(AKEY);if(ar)al=Object.assign(al,JSON.parse(ar))}catch(e){}
 function waNum(v){var d=(v||"").replace(/\D/g,"");if(d.length===11&&d.charAt(0)==="0")d="234"+d.slice(1);return d}
 function push(action){
   if(!al.url)return;
-  var body={secret:al.secret,action:action||"sync",enabled:al.on,email:(al.email||"").trim(),whatsapp:waNum(al.wa),apikey:(al.key||"").trim(),
+  var body={secret:al.secret,action:action||"sync",enabled:al.on,email:(al.email||"").trim(),whatsapp:waNum(al.wa),apikey:(al.key||"").trim(),tgtoken:(al.tg||"").trim(),tgchat:(al.tc||"").trim(),
     subs:subs.map(function(s){return{name:s.name,price:s.price,cycle:s.cycle,next:s.next,day:s.day}})};
   try{fetch(al.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).catch(function(){})}catch(e){}
 }
 function readA(){
-  al={url:$("aurl").value.trim(),secret:$("asecret").value,email:$("aemail").value,wa:$("awa").value,key:$("akey").value,on:$("aon").checked};
+  al={url:$("aurl").value.trim(),secret:$("asecret").value,email:$("aemail").value,wa:$("awa").value,key:$("akey").value,tg:$("atg").value,tc:$("atc").value,on:$("aon").checked};
   try{localStorage.setItem(AKEY,JSON.stringify(al))}catch(e){}
 }
 $("bell").onclick=function(){
-  $("aurl").value=al.url;$("asecret").value=al.secret;$("aemail").value=al.email;$("awa").value=al.wa;$("akey").value=al.key;$("aon").checked=al.on;
+  $("aurl").value=al.url;$("asecret").value=al.secret;$("aemail").value=al.email;$("awa").value=al.wa;$("akey").value=al.key;$("atg").value=al.tg;$("atc").value=al.tc;$("aon").checked=al.on;
   $("astat").textContent="";$("asheet").classList.add("open");
 };
 $("aclose").onclick=function(){$("asheet").classList.remove("open")};
 $("asheet").onclick=function(e){if(e.target===$("asheet"))$("asheet").classList.remove("open")};
 $("asave").onclick=function(){readA();push();$("astat").textContent=al.url?"Saved and synced.":"Saved. Add the script link to turn alerts on."};
-$("atest").onclick=function(){readA();if(!al.url){$("astat").textContent="Add the script link first.";return}push("test");$("astat").textContent="Test sent. Check your email and WhatsApp in a minute."};
+$("atest").onclick=function(){readA();if(!al.url){$("astat").textContent="Add the script link first.";return}push("test");$("astat").textContent="Test sent. Check your email, WhatsApp and Telegram in a minute."};
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 load();rollover();paintTheme();render();push();
 document.addEventListener("visibilitychange",function(){if(!document.hidden){rollover();render()}});
